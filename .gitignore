@@ -16,3 +16,7 @@ local.properties
 application-local.properties
 
 .docs/
+# Release signing
+keystore.properties
+*.jks
+*.keystore
