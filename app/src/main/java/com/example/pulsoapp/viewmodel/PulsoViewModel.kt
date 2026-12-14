@@ -1,26 +1,48 @@
 package com.example.pulsoapp.viewmodel
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.pulsoapp.data.PulsoSnapshot
+import com.example.pulsoapp.data.PulsoStorage
 import com.example.pulsoapp.model.Expense
 import com.example.pulsoapp.model.ExpenseCategory
 import com.example.pulsoapp.model.PulsoTab
 import com.example.pulsoapp.model.PulsoUiState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 
-class PulsoViewModel : ViewModel() {
+class PulsoViewModel(application: Application) : AndroidViewModel(application) {
+    private val storage = PulsoStorage(application.applicationContext)
+
     private val _uiState = MutableStateFlow(PulsoUiState())
     val uiState: StateFlow<PulsoUiState> = _uiState.asStateFlow()
 
     private val _selectedTab = MutableStateFlow(PulsoTab.INICIO)
     val selectedTab: StateFlow<PulsoTab> = _selectedTab.asStateFlow()
 
-    // income per month (clean start)
-    private val incomeByMonth: MutableMap<YearMonth, Long> = mutableMapOf()
+    private var incomeByMonth: MutableMap<YearMonth, Long> = mutableMapOf()
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
+            val snap = storage.load()
+            incomeByMonth = snap.incomeByMonth.toMutableMap()
+            val month = YearMonth.now()
+            _uiState.update {
+                it.copy(
+                    selectedMonth = month,
+                    expenses = snap.expenses,
+                    monthlyIncome = incomeByMonth[month] ?: 0L,
+                )
+            }
+        }
+    }
 
     fun selectTab(tab: PulsoTab) {
         _selectedTab.value = tab
@@ -38,17 +60,31 @@ class PulsoViewModel : ViewModel() {
         val month = _uiState.value.selectedMonth
         incomeByMonth[month] = amount
         _uiState.update { it.copy(monthlyIncome = amount, isIncomeSheetOpen = false) }
+        persist()
     }
 
     fun openNewExpenseSheet() {
-        _uiState.update { it.copy(isNewExpenseSheetOpen = true) }
+        _uiState.update { it.copy(isNewExpenseSheetOpen = true, editingExpenseId = null) }
+    }
+
+    fun openEditExpense(expenseId: String) {
+        _uiState.update { it.copy(isNewExpenseSheetOpen = true, editingExpenseId = expenseId) }
     }
 
     fun closeNewExpenseSheet() {
-        _uiState.update { it.copy(isNewExpenseSheetOpen = false) }
+        _uiState.update { it.copy(isNewExpenseSheetOpen = false, editingExpenseId = null) }
     }
 
-    fun addExpense(amount: Long, category: ExpenseCategory, description: String) {
+    fun saveExpense(amount: Long, category: ExpenseCategory, description: String) {
+        val editingId = _uiState.value.editingExpenseId
+        if (editingId == null) {
+            addExpense(amount, category, description)
+        } else {
+            updateExpense(editingId, amount, category, description)
+        }
+    }
+
+    private fun addExpense(amount: Long, category: ExpenseCategory, description: String) {
         val today = LocalDate.now()
         val expense = Expense(
             amount = amount,
@@ -58,27 +94,47 @@ class PulsoViewModel : ViewModel() {
         )
         val month = YearMonth.from(today)
         _uiState.update { state ->
-            val newExpenses = state.expenses + expense
-            val targetMonth = state.selectedMonth
-            // if adding in current month context, keep; if viewing another month, still store
             state.copy(
-                expenses = newExpenses,
+                expenses = state.expenses + expense,
                 isNewExpenseSheetOpen = false,
-                monthlyIncome = incomeByMonth[targetMonth] ?: 0L,
-                selectedMonth = targetMonth,
+                editingExpenseId = null,
+                selectedMonth = month,
+                monthlyIncome = incomeByMonth[month] ?: 0L,
             )
         }
-        // ensure income map has entry (no-op) and refresh current month income if viewing current month
-        val current = _uiState.value
-        val viewed = current.selectedMonth
-        _uiState.update { it.copy(monthlyIncome = incomeByMonth[viewed] ?: 0L) }
-        // if user is on another month, also keep selected; adding expense is for today so dashboard shows current month naturally
-        // move to current month so user sees the added expense
-        _uiState.update { state ->
-            val m = YearMonth.from(today)
-            state.copy(selectedMonth = m, monthlyIncome = incomeByMonth[m] ?: 0L)
-        }
         _selectedTab.value = PulsoTab.INICIO
+        persist()
+    }
+
+    private fun updateExpense(id: String, amount: Long, category: ExpenseCategory, description: String) {
+        val current = _uiState.value.expenses.find { it.id == id } ?: return
+        val updated = current.copy(
+            amount = amount,
+            category = category,
+            description = description.ifBlank { category.label },
+        )
+        val month = YearMonth.from(updated.date)
+        _uiState.update { state ->
+            state.copy(
+                expenses = state.expenses.map { if (it.id == id) updated else it },
+                isNewExpenseSheetOpen = false,
+                editingExpenseId = null,
+                selectedMonth = month,
+                monthlyIncome = incomeByMonth[month] ?: 0L,
+            )
+        }
+        persist()
+    }
+
+    fun deleteExpense(id: String) {
+        _uiState.update { state ->
+            state.copy(
+                expenses = state.expenses.filterNot { it.id == id },
+                isNewExpenseSheetOpen = false,
+                editingExpenseId = null,
+            )
+        }
+        persist()
     }
 
     fun previousMonth() {
@@ -89,10 +145,6 @@ class PulsoViewModel : ViewModel() {
         changeMonth(_uiState.value.selectedMonth.plusMonths(1))
     }
 
-    fun setMonth(month: YearMonth) {
-        changeMonth(month)
-    }
-
     private fun changeMonth(month: YearMonth) {
         _uiState.update {
             it.copy(selectedMonth = month, monthlyIncome = incomeByMonth[month] ?: 0L)
@@ -101,5 +153,15 @@ class PulsoViewModel : ViewModel() {
 
     fun goToCurrentMonth() {
         changeMonth(YearMonth.now())
+    }
+
+    private fun persist() {
+        val snapshot = PulsoSnapshot(
+            expenses = _uiState.value.expenses,
+            incomeByMonth = incomeByMonth.toMap(),
+        )
+        viewModelScope.launch(Dispatchers.IO) {
+            storage.save(snapshot)
+        }
     }
 }

@@ -2,6 +2,7 @@ package com.example.pulsoapp
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,11 @@ fun PulsoApp(vm: PulsoViewModel = viewModel()) {
     val state by vm.uiState.collectAsStateWithLifecycle()
     val selectedTab by vm.selectedTab.collectAsStateWithLifecycle()
 
+    BackHandler(enabled = selectedTab == PulsoTab.HISTORIAL) {
+        vm.selectTab(PulsoTab.INICIO)
+        vm.goToCurrentMonth()
+    }
+
     Scaffold(
         containerColor = CanvasLight,
         bottomBar = {
@@ -47,7 +53,7 @@ fun PulsoApp(vm: PulsoViewModel = viewModel()) {
                 selectedTab = selectedTab,
                 onTabSelected = { tab ->
                     vm.selectTab(tab)
-                    if (tab == PulsoTab.INICIO) vm.goToCurrentMonth() else Unit
+                    if (tab == PulsoTab.INICIO) vm.goToCurrentMonth()
                 },
                 onAddClick = if (selectedTab == PulsoTab.INICIO) {
                     { vm.openNewExpenseSheet() }
@@ -67,12 +73,14 @@ fun PulsoApp(vm: PulsoViewModel = viewModel()) {
                     state = state,
                     onIncomeClick = vm::openIncomeSheet,
                     onSeeAllClick = { vm.selectTab(PulsoTab.HISTORIAL) },
+                    onExpenseClick = vm::openEditExpense,
                 )
 
                 PulsoTab.HISTORIAL -> HistoryScreen(
                     state = state,
                     onPrevMonth = vm::previousMonth,
                     onNextMonth = vm::nextMonth,
+                    onExpenseClick = vm::openEditExpense,
                 )
             }
         }
@@ -89,8 +97,10 @@ fun PulsoApp(vm: PulsoViewModel = viewModel()) {
 
     if (state.isNewExpenseSheetOpen) {
         NewExpenseSheet(
+            editingExpense = state.editingExpense,
             onDismiss = vm::closeNewExpenseSheet,
-            onSave = vm::addExpense,
+            onSave = vm::saveExpense,
+            onDelete = state.editingExpense?.let { expense -> { vm.deleteExpense(expense.id) } },
         )
     }
 }

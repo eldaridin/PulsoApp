@@ -44,7 +44,11 @@ data class PulsoUiState(
     val expenses: List<Expense> = emptyList(),
     val isIncomeSheetOpen: Boolean = false,
     val isNewExpenseSheetOpen: Boolean = false,
+    val editingExpenseId: String? = null,
 ) {
+    val editingExpense: Expense?
+        get() = editingExpenseId?.let { id -> expenses.find { it.id == id } }
+
     val monthExpenses: List<Expense>
         get() = expenses.filter { YearMonth.from(it.date) == selectedMonth }.sortedByDescending { it.date }
 

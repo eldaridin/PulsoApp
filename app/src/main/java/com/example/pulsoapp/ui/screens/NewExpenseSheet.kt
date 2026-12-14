@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -30,6 +31,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.pulsoapp.model.Expense
 import com.example.pulsoapp.model.ExpenseCategory
 import com.example.pulsoapp.ui.components.CustomNumericKeypad
 import com.example.pulsoapp.ui.theme.CardWhite
@@ -61,14 +64,26 @@ import java.time.LocalDate
 fun NewExpenseSheet(
     onDismiss: () -> Unit,
     onSave: (amount: Long, category: ExpenseCategory, description: String) -> Unit,
+    editingExpense: Expense? = null,
+    onDelete: (() -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var digits by remember { mutableStateOf("0") }
-    var selectedCategory by remember { mutableStateOf<ExpenseCategory?>(null) }
-    var description by remember { mutableStateOf("") }
+    var digits by remember(editingExpense?.id) {
+        mutableStateOf(
+            when {
+                editingExpense == null -> "0"
+                editingExpense.amount == 0L -> "0"
+                else -> editingExpense.amount.toString()
+            }
+        )
+    }
+    var selectedCategory by remember(editingExpense?.id) { mutableStateOf(editingExpense?.category) }
+    var description by remember(editingExpense?.id) { mutableStateOf(editingExpense?.description.orEmpty()) }
 
     val amount = digitsToLong(digits)
     val canSave = amount > 0L && selectedCategory != null
+    val isEditing = editingExpense != null
+    val dateLabel = fullDateLabel(editingExpense?.date ?: LocalDate.now())
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -92,9 +107,26 @@ fun NewExpenseSheet(
                 verticalAlignment = Alignment.Top,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Nuevo gasto", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+                    Text(
+                        if (isEditing) "Editar gasto" else "Nuevo gasto",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = TextPrimary,
+                    )
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(fullDateLabel(LocalDate.now()), fontSize = 13.sp, color = TextSecondary)
+                    Text(dateLabel, fontSize = 13.sp, color = TextSecondary)
+                }
+                if (isEditing && onDelete != null) {
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFFDECEC))
+                    ) {
+                        Icon(Icons.Outlined.DeleteOutline, contentDescription = "Eliminar gasto", tint = Color(0xFFDC2626))
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
                 }
                 IconButton(
                     onClick = onDismiss,
@@ -218,7 +250,11 @@ fun NewExpenseSheet(
                     disabledContentColor = TextPrimary.copy(alpha = 0.5f),
                 ),
             ) {
-                Text("✓ Guardar gasto", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                Text(
+                    if (isEditing) "✓ Guardar cambios" else "✓ Guardar gasto",
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp,
+                )
             }
 
             Spacer(modifier = Modifier.height(12.dp))

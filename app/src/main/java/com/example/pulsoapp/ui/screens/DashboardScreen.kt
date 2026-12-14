@@ -58,6 +58,7 @@ fun DashboardScreen(
     state: PulsoUiState,
     onIncomeClick: () -> Unit,
     onSeeAllClick: () -> Unit,
+    onExpenseClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -172,7 +173,7 @@ fun DashboardScreen(
                 } else {
                     Column {
                         state.monthExpenses.take(5).forEachIndexed { index, expense ->
-                            TransactionRow(expense = expense)
+                            TransactionRow(expense = expense, onClick = { onExpenseClick(expense.id) })
                             if (index < state.monthExpenses.take(5).lastIndex) {
                                 HorizontalDivider(color = DividerLight, thickness = 1.dp)
                             }

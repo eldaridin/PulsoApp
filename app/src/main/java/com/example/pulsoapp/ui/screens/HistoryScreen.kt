@@ -56,6 +56,7 @@ fun HistoryScreen(
     state: PulsoUiState,
     onPrevMonth: () -> Unit,
     onNextMonth: () -> Unit,
+    onExpenseClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -204,7 +205,7 @@ fun HistoryScreen(
                         if (lastWeek.isNotEmpty()) {
                             SectionHeader("ÚLTIMA SEMANA")
                             lastWeek.forEachIndexed { index, expense ->
-                                TransactionRow(expense = expense)
+                                TransactionRow(expense = expense, onClick = { onExpenseClick(expense.id) })
                                 if (index < lastWeek.lastIndex || firstHalf.isNotEmpty()) {
                                     HorizontalDivider(color = DividerLight, thickness = 1.dp)
                                 }
@@ -213,7 +214,7 @@ fun HistoryScreen(
                         if (firstHalf.isNotEmpty()) {
                             SectionHeader("PRIMERA QUINCENA")
                             firstHalf.forEachIndexed { index, expense ->
-                                TransactionRow(expense = expense)
+                                TransactionRow(expense = expense, onClick = { onExpenseClick(expense.id) })
                                 if (index < firstHalf.lastIndex) {
                                     HorizontalDivider(color = DividerLight, thickness = 1.dp)
                                 }
