@@ -1,0 +1,18 @@
+# Gradle / Build
+.gradle/
+build/
+*/build/
+*.apk
+*.aab
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+local.properties
+
+# Variables de entorno y secretos
+.env
+application-local.properties
+
+.docs/
