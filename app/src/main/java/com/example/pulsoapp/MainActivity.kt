@@ -101,6 +101,8 @@ fun PulsoApp(vm: PulsoViewModel = viewModel()) {
             onDismiss = vm::closeNewExpenseSheet,
             onSave = vm::saveExpense,
             onDelete = state.editingExpense?.let { expense -> { vm.deleteExpense(expense.id) } },
+            saveError = state.expenseSaveError,
+            onDraftChanged = vm::clearExpenseSaveError,
         )
     }
 }

@@ -64,26 +64,61 @@ class PulsoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openNewExpenseSheet() {
-        _uiState.update { it.copy(isNewExpenseSheetOpen = true, editingExpenseId = null) }
+        _uiState.update { it.copy(isNewExpenseSheetOpen = true, editingExpenseId = null, expenseSaveError = null) }
     }
 
     fun openEditExpense(expenseId: String) {
-        _uiState.update { it.copy(isNewExpenseSheetOpen = true, editingExpenseId = expenseId) }
+        _uiState.update { it.copy(isNewExpenseSheetOpen = true, editingExpenseId = expenseId, expenseSaveError = null) }
     }
 
     fun closeNewExpenseSheet() {
-        _uiState.update { it.copy(isNewExpenseSheetOpen = false, editingExpenseId = null) }
+        _uiState.update { it.copy(isNewExpenseSheetOpen = false, editingExpenseId = null, expenseSaveError = null) }
+    }
+
+    fun clearExpenseSaveError() {
+        _uiState.update { it.copy(expenseSaveError = null) }
     }
 
     fun saveExpense(amount: Long, category: ExpenseCategory, description: String) {
+        if (wouldExceedIncome(amount)){
+            _uiState.update {
+                it.copy(expenseSaveError = "El gasto supera tu cantidad disponible")
+            }
+            return
+        }
         val editingId = _uiState.value.editingExpenseId
         if (editingId == null) {
             addExpense(amount, category, description)
         } else {
             updateExpense(editingId, amount, category, description)
         }
-    }
+    } //suelta el mensaje de error en pantalla
 
+
+
+    private fun wouldExceedIncome(amount: Long): Boolean{
+        val state = _uiState.value
+        val editingId = state.editingExpenseId
+
+        val month: YearMonth
+        val monthTotalWithoutCurrent: Long
+
+        if (editingId == null){
+        month = YearMonth.from(LocalDate.now())
+        monthTotalWithoutCurrent = state.expenses
+            .filter { YearMonth.from(it.date)==month}
+            .sumOf { it.amount }
+        } else {
+            val current = state.expenses.find { it.id == editingId } ?: return false
+            month = YearMonth.from(current.date)
+            monthTotalWithoutCurrent = state.expenses
+                .filter { it.id != editingId && YearMonth.from(it.date) == month }
+                .sumOf { it.amount }
+        }
+        val income = incomeByMonth[month]?: 0L
+        val projectedBalance = income - (monthTotalWithoutCurrent + amount)
+        return projectedBalance <0
+    } // valida antes de guardar
     private fun addExpense(amount: Long, category: ExpenseCategory, description: String) {
         val today = LocalDate.now()
         val expense = Expense(
@@ -98,6 +133,7 @@ class PulsoViewModel(application: Application) : AndroidViewModel(application) {
                 expenses = state.expenses + expense,
                 isNewExpenseSheetOpen = false,
                 editingExpenseId = null,
+                expenseSaveError = null,
                 selectedMonth = month,
                 monthlyIncome = incomeByMonth[month] ?: 0L,
             )
@@ -119,6 +155,7 @@ class PulsoViewModel(application: Application) : AndroidViewModel(application) {
                 expenses = state.expenses.map { if (it.id == id) updated else it },
                 isNewExpenseSheetOpen = false,
                 editingExpenseId = null,
+                expenseSaveError = null,
                 selectedMonth = month,
                 monthlyIncome = incomeByMonth[month] ?: 0L,
             )
@@ -132,6 +169,7 @@ class PulsoViewModel(application: Application) : AndroidViewModel(application) {
                 expenses = state.expenses.filterNot { it.id == id },
                 isNewExpenseSheetOpen = false,
                 editingExpenseId = null,
+                expenseSaveError = null
             )
         }
         persist()

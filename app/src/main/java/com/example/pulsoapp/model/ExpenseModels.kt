@@ -45,6 +45,7 @@ data class PulsoUiState(
     val isIncomeSheetOpen: Boolean = false,
     val isNewExpenseSheetOpen: Boolean = false,
     val editingExpenseId: String? = null,
+    val expenseSaveError: String? = null,
 ) {
     val editingExpense: Expense?
         get() = editingExpenseId?.let { id -> expenses.find { it.id == id } }

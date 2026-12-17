@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Button
@@ -72,66 +75,78 @@ fun EditIncomeSheet(
             )
         }
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+        ) {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.Top,
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Ingresos del mes", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(monthNameTitle(month), fontSize = 13.sp, color = TextSecondary)
-                }
-                IconButton(
-                    onClick = onDismiss,
+                Row(
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(androidx.compose.ui.graphics.Color(0xFFF3F4F6))
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.Top,
                 ) {
-                    Icon(Icons.Outlined.Close, contentDescription = "Cerrar", tint = TextPrimary)
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 8.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(LimeSoftSurface)
-                    .border(1.5.dp, LimeBorder, RoundedCornerShape(16.dp))
-                    .padding(16.dp)
-            ) {
-                Column {
-                    Text("MONTO", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color(0xFF4D6B1D), letterSpacing = 0.5.sp)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text("$", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color(0xFF658C26))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(formatClpInputDigits(digits), fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Box(
-                            modifier = Modifier
-                                .padding(bottom = 6.dp)
-                                .size(width = 2.dp, height = 28.dp)
-                                .background(androidx.compose.ui.graphics.Color(0xFF658C26))
-                        )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Ingresos del mes", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(monthNameTitle(month), fontSize = 13.sp, color = TextSecondary)
+                    }
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(androidx.compose.ui.graphics.Color(0xFFF3F4F6))
+                    ) {
+                        Icon(Icons.Outlined.Close, contentDescription = "Cerrar", tint = TextPrimary)
                     }
                 }
-            }
 
-            Button(
-                onClick = { onSave(digitsToLong(digits)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
-                    .height(52.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = LimePrimary, contentColor = TextPrimary),
-            ) {
-                Text("✓ Guardar ingresos", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(LimeSoftSurface)
+                        .border(1.5.dp, LimeBorder, RoundedCornerShape(16.dp))
+                        .padding(16.dp)
+                ) {
+                    Column {
+                        Text("MONTO", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color(0xFF4D6B1D), letterSpacing = 0.5.sp)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text("$", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color(0xFF658C26))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(formatClpInputDigits(digits), fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Box(
+                                modifier = Modifier
+                                    .padding(bottom = 6.dp)
+                                    .size(width = 2.dp, height = 28.dp)
+                                    .background(androidx.compose.ui.graphics.Color(0xFF658C26))
+                            )
+                        }
+                    }
+                }
+
+                Button(
+                    onClick = { onSave(digitsToLong(digits)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 12.dp)
+                        .height(52.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = LimePrimary, contentColor = TextPrimary),
+                ) {
+                    Text("✓ Guardar ingresos", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
             }
 
             CustomNumericKeypad(

@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
@@ -66,7 +69,11 @@ fun NewExpenseSheet(
     onSave: (amount: Long, category: ExpenseCategory, description: String) -> Unit,
     editingExpense: Expense? = null,
     onDelete: (() -> Unit)? = null,
+    saveError: String? = null,
+    onDraftChanged: () -> Unit = {},
 ) {
+
+
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var digits by remember(editingExpense?.id) {
         mutableStateOf(
@@ -99,165 +106,197 @@ fun NewExpenseSheet(
             )
         }
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+        ) {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.Top,
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        if (isEditing) "Editar gasto" else "Nuevo gasto",
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = TextPrimary,
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(dateLabel, fontSize = 13.sp, color = TextSecondary)
-                }
-                if (isEditing && onDelete != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            if (isEditing) "Editar gasto" else "Nuevo gasto",
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = TextPrimary,
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(dateLabel, fontSize = 13.sp, color = TextSecondary)
+                    }
+                    if (isEditing && onDelete != null) {
+                        IconButton(
+                            onClick = onDelete,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFFDECEC))
+                        ) {
+                            Icon(Icons.Outlined.DeleteOutline, contentDescription = "Eliminar gasto", tint = Color(0xFFDC2626))
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
                     IconButton(
-                        onClick = onDelete,
+                        onClick = onDismiss,
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFFDECEC))
+                            .background(Color(0xFFF3F4F6))
                     ) {
-                        Icon(Icons.Outlined.DeleteOutline, contentDescription = "Eliminar gasto", tint = Color(0xFFDC2626))
+                        Icon(Icons.Outlined.Close, contentDescription = "Cerrar", tint = TextPrimary)
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
                 }
-                IconButton(
-                    onClick = onDismiss,
+
+                Box(
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFF3F4F6))
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(LimeSoftSurface)
+                        .border(1.5.dp, LimeBorder, RoundedCornerShape(16.dp))
+                        .padding(16.dp)
                 ) {
-                    Icon(Icons.Outlined.Close, contentDescription = "Cerrar", tint = TextPrimary)
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 8.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(LimeSoftSurface)
-                    .border(1.5.dp, LimeBorder, RoundedCornerShape(16.dp))
-                    .padding(16.dp)
-            ) {
-                Column {
-                    Text("IMPORTE", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4D6B1D), letterSpacing = 0.5.sp)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text("$", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF658C26))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(formatClpInputDigits(digits), fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Box(
-                            modifier = Modifier
-                                .padding(bottom = 6.dp)
-                                .size(width = 2.dp, height = 28.dp)
-                                .background(Color(0xFF658C26))
-                        )
+                    Column {
+                        Text("IMPORTE", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4D6B1D), letterSpacing = 0.5.sp)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text("$", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF658C26))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(formatClpInputDigits(digits), fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Box(
+                                modifier = Modifier
+                                    .padding(bottom = 6.dp)
+                                    .size(width = 2.dp, height = 28.dp)
+                                    .background(Color(0xFF658C26))
+                            )
+                        }
                     }
                 }
-            }
 
-            Text(
-                "Categoría",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextPrimary,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-            )
-
-            val topRow = listOf(
-                ExpenseCategory.GASTOS_COMUNES,
-                ExpenseCategory.ALQUILER,
-                ExpenseCategory.SUSCRIPCIONES,
-                ExpenseCategory.AHORRO,
-            )
-            val bottomRow = listOf(
-                ExpenseCategory.TRANSPORTE,
-                ExpenseCategory.COMIDA,
-                ExpenseCategory.GASTO_LIBRE,
-            )
-
-            Column(
-                modifier = Modifier.padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    topRow.forEach { cat ->
-                        CategoryChip(
-                            category = cat,
-                            selected = selectedCategory == cat,
-                            onClick = { selectedCategory = cat },
-                        )
-                    }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    bottomRow.forEach { cat ->
-                        CategoryChip(
-                            category = cat,
-                            selected = selectedCategory == cat,
-                            onClick = { selectedCategory = cat },
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            OutlinedTextField(
-                value = description,
-                onValueChange = { description = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                placeholder = { Text("Descripción (opcional)", color = TextSecondary) },
-                leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null, tint = TextSecondary) },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = LimeBorder,
-                    unfocusedBorderColor = Color(0xFFD1D5DB),
-                    focusedContainerColor = CardWhite,
-                    unfocusedContainerColor = CardWhite,
-                )
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Button(
-                onClick = {
-                    val cat = selectedCategory ?: return@Button
-                    onSave(amount, cat, description.trim())
-                },
-                enabled = canSave,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .height(52.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = LimePrimary,
-                    contentColor = TextPrimary,
-                    disabledContainerColor = LimePrimary.copy(alpha = 0.45f),
-                    disabledContentColor = TextPrimary.copy(alpha = 0.5f),
-                ),
-            ) {
                 Text(
-                    if (isEditing) "✓ Guardar cambios" else "✓ Guardar gasto",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp,
+                    "Categoría",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
                 )
-            }
 
-            Spacer(modifier = Modifier.height(12.dp))
+                val topRow = listOf(
+                    ExpenseCategory.GASTOS_COMUNES,
+                    ExpenseCategory.ALQUILER,
+                    ExpenseCategory.SUSCRIPCIONES,
+                    ExpenseCategory.AHORRO,
+                )
+                val bottomRow = listOf(
+                    ExpenseCategory.TRANSPORTE,
+                    ExpenseCategory.COMIDA,
+                    ExpenseCategory.GASTO_LIBRE,
+                )
+
+                Column(
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        topRow.forEach { cat ->
+                            CategoryChip(
+                                category = cat,
+                                selected = selectedCategory == cat,
+                                onClick = {
+                                    selectedCategory = cat
+                                    onDraftChanged()
+                                },
+                            )
+                        }
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        bottomRow.forEach { cat ->
+                            CategoryChip(
+                                category = cat,
+                                selected = selectedCategory == cat,
+                                onClick = {
+                                    selectedCategory = cat
+                                    onDraftChanged()
+                                },
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = {
+                        description = it
+                        onDraftChanged()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+                    placeholder = { Text("Descripción (opcional)", color = TextSecondary) },
+                    leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null, tint = TextSecondary) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = LimeBorder,
+                        unfocusedBorderColor = Color(0xFFD1D5DB),
+                        focusedContainerColor = CardWhite,
+                        unfocusedContainerColor = CardWhite,
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                if (saveError != null) {
+                    Text(
+                        text = saveError,
+                        color = Color(0xFFDC2626),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .padding(bottom = 10.dp),
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        val cat = selectedCategory ?: return@Button
+                        onSave(amount, cat, description.trim())
+                    },
+                    enabled = canSave,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .height(52.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LimePrimary,
+                        contentColor = TextPrimary,
+                        disabledContainerColor = LimePrimary.copy(alpha = 0.45f),
+                        disabledContentColor = TextPrimary.copy(alpha = 0.5f),
+                    ),
+                ) {
+                    Text(
+                        if (isEditing) "✓ Guardar cambios" else "✓ Guardar gasto",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 16.sp,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+            }
 
             CustomNumericKeypad(
                 onDigit = { d ->
@@ -266,9 +305,11 @@ fun NewExpenseSheet(
                         digits == "0" -> d
                         else -> (digits + d).take(12)
                     }
+                    onDraftChanged()
                 },
                 onBackspace = {
                     digits = if (digits.length <= 1) "0" else digits.dropLast(1)
+                    onDraftChanged()
                 }
             )
         }

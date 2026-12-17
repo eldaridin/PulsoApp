@@ -74,6 +74,8 @@ fun CustomNumericKeypad(
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = TextPrimary,
+                                maxLines = 1,
+                                softWrap = false,
                             )
                         }
                     }
